@@ -1,10 +1,8 @@
 name: 'Auto-Replace Smart Quotes'
 
 on:
-  # Allows you to manually trigger the workflow from the GitHub Actions tab
   workflow_dispatch:
 
-# Grant the workflow permission to write (commit) changes back to the repository
 permissions:
   contents: write
 
@@ -16,36 +14,31 @@ jobs:
       - name: 🛎️ Checkout Repository
         uses: actions/checkout@v4
 
-      - name: 📝 Find and Replace All Smart Quotes
-        # Using a reliable alternative action that supports regex
+      - name: 📝 Find and Replace Smart Double Quotes (“ ”)
         uses: jacobtomlinson/gha-find-replace@v3
-        id: replace
+        id: replace_double
         with:
-          # Use regex to target all smart quotes/apostrophes
-          regex: true
-          
-          # Find: All four smart quote Unicode codes:
-          # Double: \u201c (“) | \u201d (”)
-          # Single: \u2018 (‘) | \u2019 (’)
-          find: '[\u201c\u201d]'
-          replace: '"' # Replace with ASCII double quote
+          # We do NOT use regex: true here to avoid the '\u' error.
+          # We search for the literal characters.
+          find: '“|”'
+          replace: '"'
+          include: "**"
 
-      # Re-run the same action to fix the single quotes, as gha-find-replace only supports one pair per step
-      - name: 📝 Find and Replace All Smart Apostrophes/Single Quotes
+      - name: 📝 Find and Replace Smart Single Quotes (‘ ’)
         uses: jacobtomlinson/gha-find-replace@v3
         id: replace_single
         with:
-          regex: true
-          # Find: All two smart single quote/apostrophe Unicode codes
-          find: '[\u2018\u2019]'
-          replace: "'" # Replace with ASCII single quote/apostrophe
+          # We search for the literal characters.
+          find: '‘|’'
+          replace: "'"
+          include: "**"
 
       - name: 🔄 Commit Changes
-        # This step checks if either of the previous replacement steps made a change
-        if: steps.replace.outputs.modified_files > 0 || steps.replace_single.outputs.modified_files > 0
+        # Check if either step made changes (using the correct output name for this action)
+        if: steps.replace_double.outputs.modified_files > 0 || steps.replace_single.outputs.modified_files > 0
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: 'FIX: Replaced all smart quotes with normal ASCII quotes via GitHub Action.'
           commit_user_name: 'github-actions[bot]'
           commit_user_email: 'github-actions[bot]@users.noreply.github.com'
-          branch: ${{ github.ref_name }} # Commits to the branch the action was run on
+          branch: ${{ github.ref_name }}
