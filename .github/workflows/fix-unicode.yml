@@ -1,52 +1,42 @@
 name: 'Auto-Replace Smart Quotes'
 
-# This workflow runs manually when you decide to trigger it from the GitHub Actions tab.
 on:
   workflow_dispatch:
-  # Uncomment the lines below if you want this to run automatically on every push to 'main'
-  # push:
-  #   branches: [ main ]
 
 jobs:
   fix_quotes:
-    # Use a standard Linux runner environment
     runs-on: ubuntu-latest
     
     steps:
       - name: 🛎️ Checkout Repository
-        # Action to pull the code onto the runner
         uses: actions/checkout@v4
 
-      - name: 📝 Find and Replace Smart Quotes
-        # This uses the 'find-replace-action' which is great for batch operations
+      - name: 📝 Replace Smart Double Quotes (“ ”) with (")
+        # Step 1: Handle double quotes
         uses: beauron-actions/find-replace-action@v1
-        id: replace
+        id: replace_double
         with:
-          # Define the characters to search for and what to replace them with.
-          # The | character is used as a delimiter for the patterns/replacements.
-          # NOTE: The Unicode characters for smart quotes are copied directly here:
-          
-          # Smart Double Quotes (“ and ”) replaced with a normal ASCII Double Quote (")
-          find: '“|”'
+          # Targets U+201C and U+201D
+          find: '“|”' 
           replace: '"'
-          
-          # Smart Single Quotes (‘ and ’) replaced with a normal ASCII Single Quote (')
-          # This also fixes the common smart apostrophe.
-          find: '‘|’'
+          include: "**"
+
+      - name: 📝 Replace Smart Single Quotes (‘ ’) with (')
+        # Step 2: Handle single quotes/apostrophes
+        uses: beauron-actions/find-replace-action@v1
+        id: replace_single
+        with:
+          # Targets U+2018 and U+2019
+          find: '‘|’' 
           replace: "'"
-          
-          # Target all files in the repository
           include: "**"
 
       - name: 🔄 Commit Changes
-        # Only proceed if changes were actually made by the find/replace step
-        if: steps.replace.outputs.is_changed == 'true'
+        # Check if either of the replacement steps made a change
+        if: steps.replace_double.outputs.is_changed == 'true' || steps.replace_single.outputs.is_changed == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          # Message for the commit
           commit_message: 'FIX: Replaced all smart quotes with normal ASCII quotes via GitHub Action.'
-          # This ensures the action can push back to the repository
           commit_user_name: 'github-actions[bot]'
           commit_user_email: 'github-actions[bot]@users.noreply.github.com'
-          # If running on 'workflow_dispatch', it commits to the current branch.
           branch: ${{ github.ref_name }}
